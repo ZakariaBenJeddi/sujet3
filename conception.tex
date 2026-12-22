@@ -1,0 +1,682 @@
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{setspace}
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows.meta,positioning,calc,fit,backgrounds}
+
+\geometry{margin=2.3cm}
+\onehalfspacing
+\setlist[enumerate]{itemsep=0.2em}
+\setlist[itemize]{itemsep=0.15em}
+
+\definecolor{navy}{HTML}{0C1B33}
+\definecolor{blue}{HTML}{1D4ED8}
+\definecolor{soft}{HTML}{E8EFFF}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=navy,
+    urlcolor=blue,
+    pdftitle={Partie conception -- Système de gestion des employés}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\nouppercase{\leftmark}}
+\fancyhead[R]{SGE -- Conception}
+\setlength{\headheight}{14.5pt}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\titleformat{\chapter}[hang]
+    {\normalfont\huge\bfseries\color{navy}}
+    {\thechapter}{1em}{}
+\titlespacing*{\chapter}{0pt}{0pt}{14pt}
+
+% Style Merise
+\tikzset{
+    ent/.style={rectangle split, rectangle split parts=2, draw=navy, fill=soft,
+        text width=3.35cm, align=left, inner sep=5pt, font=\small},
+    assoc/.style={ellipse, draw=blue, fill=white, align=center, inner sep=3pt, font=\small\bfseries},
+    card/.style={font=\scriptsize, inner sep=1pt},
+    state/.style={rounded rectangle, draw=navy, fill=soft, minimum width=2.4cm,
+        minimum height=0.85cm, align=center, font=\small},
+    op/.style={rectangle, draw=navy, fill=soft, align=center, inner sep=5pt, font=\small},
+    evt/.style={ellipse, draw=blue, fill=white, align=center, inner sep=3pt, font=\small},
+    arr/.style={-{Stealth[length=2.2mm]}, thick, draw=navy}
+}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{1.1cm}
+    {\Large Projet Orienté Développement (POD)\par}
+    \vspace{0.35cm}
+    {\large Système de gestion des employés\par}
+    \vspace{1.4cm}
+    \rule{\textwidth}{1.2pt}\\[0.45cm]
+    {\Huge\bfseries\color{navy} Partie conception\par}
+    \vspace{0.4cm}
+    {\LARGE MCD -- MLD -- MCT -- MCTA -- CVO -- MOT\par}
+    \rule{\textwidth}{1.2pt}\\[1.1cm]
+    \begin{tabular}{rl}
+        Étudiantes & Rawane Skalli \\
+                   & Najwa El Mrabet \\
+                   & Ilham Guadouli \\[0.35cm]
+        Encadrantes & Pr. Hajar Sitti \\
+                    & Pr. Hanane Bais \\
+                    & Pr. Naima Baba \\
+                    & Pr. Sana Abakarim \\[0.35cm]
+        Année universitaire & 2026--2027 \\
+    \end{tabular}
+    \vfill
+    {\large Version 1.0 \quad -- \quad 22 décembre 2026\par}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+%----------------------------------------------------------------
+\chapter{Introduction}
+
+Cette partie présente la conception du \textbf{Système de gestion des employés} selon la méthode Merise. Elle décrit les données, les traitements, le cycle de vie des objets métier et l'organisation du travail du responsable RH.
+
+Les modèles retenus sont les suivants.
+
+\noindent\begin{tabularx}{\textwidth}{@{}l X@{}}
+    \toprule
+    \textbf{Sigle} & \textbf{Signification dans ce document} \\
+    \midrule
+    MCD & Modèle Conceptuel de Données \\
+    MLD & Modèle Logique de Données \\
+    MCT & Modèle Conceptuel des Traitements \\
+    MCTA & Modèle Conceptuel des Traitements Automatisés \\
+    CVO & Cycle de Vie des Objets \\
+    MOT & Modèle Organisationnel des Traitements \\
+    \bottomrule
+\end{tabularx}
+
+\vspace{0.4cm}
+Le système gère cinq domaines : les départements, les employés, les horaires, les congés et les évaluations. Un compte RH authentifié réalise les opérations. Les employés sont des personnes gérées ; ils n'ont pas de compte de connexion.
+
+%----------------------------------------------------------------
+\chapter{Règles de gestion}
+
+\begin{enumerate}[label=\textbf{RG\arabic*.}]
+    \item Un département porte un nom unique. Il peut regrouper plusieurs employés.
+    \item Un employé appartient à un seul département.
+    \item Le matricule et l'e-mail d'un employé sont uniques.
+    \item Le statut d'un employé est \og actif \fg{} ou \og inactif \fg{}.
+    \item Un département qui contient encore des employés ne peut pas être supprimé.
+    \item La suppression d'un employé entraîne la suppression de ses horaires, de ses congés et de ses évaluations.
+    \item Un employé possède au plus un horaire par jour de la semaine.
+    \item L'heure de fin d'un horaire est strictement postérieure à l'heure de début. La durée est calculée par le système.
+    \item Une demande de congé concerne un seul employé. Elle naît au statut \og en attente \fg{}.
+    \item La date de fin d'un congé est postérieure ou égale à la date de début. Seuls les jours ouvrés sont comptés.
+    \item Une demande ne peut pas chevaucher un congé déjà approuvé du même employé.
+    \item Seule une demande en attente peut être modifiée, approuvée ou refusée.
+    \item L'approbation d'un congé annuel ou exceptionnel débite le solde. L'annulation d'un tel congé déjà approuvé recrédite le solde.
+    \item Les congés maladie, sans solde et maternité ne modifient pas le solde annuel.
+    \item Une évaluation porte sur un employé. La note globale est la moyenne des quatre critères, chacun noté de 0 à 20.
+    \item Toute opération métier exige un responsable RH authentifié.
+\end{enumerate}
+
+%----------------------------------------------------------------
+\chapter{Dictionnaire des données}
+
+\begin{longtable}{p{3.3cm} p{7.2cm} p{3.6cm}}
+    \toprule
+    \textbf{Nom} & \textbf{Description} & \textbf{Type} \\
+    \midrule
+    \endhead
+    id\_departement & Identifiant du département & Entier \\
+    nom\_departement & Nom du département & Chaîne (100) \\
+    description\_dep & Description du département & Chaîne (500) \\
+    id\_employe & Identifiant technique de l'employé & Entier \\
+    matricule & Identifiant métier de l'employé & Chaîne (20) \\
+    nom & Nom de l'employé & Chaîne (80) \\
+    prenom & Prénom de l'employé & Chaîne (80) \\
+    email & Adresse e-mail & Chaîne (150) \\
+    telephone & Téléphone & Chaîne (30) \\
+    adresse & Adresse postale & Chaîne (255) \\
+    sexe & Homme ou femme & Énumération \\
+    date\_naissance & Date de naissance & Date \\
+    date\_embauche & Date d'embauche & Date \\
+    poste & Poste occupé & Chaîne (120) \\
+    salaire & Salaire mensuel & Décimal (10,2) \\
+    statut\_employe & Actif ou inactif & Énumération \\
+    solde\_conges & Solde de congés en jours & Décimal (5,1) \\
+    id\_horaire & Identifiant de l'horaire & Entier \\
+    jour\_semaine & Jour de 1 (lundi) à 7 (dimanche) & Entier \\
+    heure\_debut & Heure de début & Heure \\
+    heure\_fin & Heure de fin & Heure \\
+    duree\_heures & Durée calculée en heures & Décimal (4,2) \\
+    date\_application & Date d'application de l'horaire & Date \\
+    id\_conge & Identifiant de la demande & Entier \\
+    type\_conge & Annuel, maladie, sans solde, maternité, exceptionnel & Énumération \\
+    date\_debut & Début du congé & Date \\
+    date\_fin & Fin du congé & Date \\
+    nb\_jours & Nombre de jours ouvrés & Décimal (5,1) \\
+    motif & Motif de la demande & Texte \\
+    date\_demande & Date de dépôt & Date \\
+    statut\_conge & En attente, approuvé, refusé, annulé & Énumération \\
+    date\_decision & Date de la décision & Date-heure \\
+    id\_evaluation & Identifiant de l'évaluation & Entier \\
+    date\_evaluation & Date de l'évaluation & Date \\
+    evaluateur & Responsable évaluateur & Chaîne (150) \\
+    qualite\_travail & Note de qualité, sur 20 & Décimal (4,1) \\
+    productivite & Note de productivité, sur 20 & Décimal (4,1) \\
+    ponctualite & Note de ponctualité, sur 20 & Décimal (4,1) \\
+    esprit\_equipe & Note d'esprit d'équipe, sur 20 & Décimal (4,1) \\
+    note\_globale & Moyenne des quatre critères & Décimal (4,2) \\
+    commentaires & Commentaires de l'évaluateur & Texte \\
+    recommandations & Recommandations & Texte \\
+    \bottomrule
+\end{longtable}
+
+%----------------------------------------------------------------
+\chapter{MCD -- Modèle Conceptuel de Données}
+
+\section{Entités}
+
+\begin{itemize}
+    \item \textbf{DÉPARTEMENT} : structure d'accueil des employés.
+    \item \textbf{EMPLOYÉ} : personne gérée par le service RH.
+    \item \textbf{HORAIRE} : plage de travail d'un employé pour un jour de la semaine.
+    \item \textbf{CONGÉ} : demande d'absence d'un employé.
+    \item \textbf{ÉVALUATION} : appréciation professionnelle d'un employé.
+\end{itemize}
+
+\section{Associations et cardinalités}
+
+\noindent\begin{tabularx}{\textwidth}{@{}l c c X@{}}
+    \toprule
+    \textbf{Association} & \textbf{Entité A} & \textbf{Entité B} & \textbf{Cardinalités} \\
+    \midrule
+    Appartenir & DÉPARTEMENT & EMPLOYÉ & Département 1,n -- Employé 1,1 \\
+    Posséder & EMPLOYÉ & HORAIRE & Employé 0,n -- Horaire 1,1 \\
+    Demander & EMPLOYÉ & CONGÉ & Employé 0,n -- Congé 1,1 \\
+    Recevoir & EMPLOYÉ & ÉVALUATION & Employé 0,n -- Évaluation 1,1 \\
+    \bottomrule
+\end{tabularx}
+
+\vspace{0.35cm}
+Lecture des cardinalités :
+\begin{itemize}
+    \item un département regroupe un ou plusieurs employés ; un employé appartient à un et un seul département ;
+    \item un employé peut n'avoir aucun horaire, ou en avoir plusieurs (un par jour) ; un horaire concerne un seul employé ;
+    \item un employé peut n'avoir aucune demande de congé ; une demande concerne un seul employé ;
+    \item un employé peut n'avoir aucune évaluation ; une évaluation concerne un seul employé.
+\end{itemize}
+
+\section{Schéma du MCD}
+
+\begin{figure}[ht]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=1.35cm and 1.55cm]
+    \node[ent] (dep) {
+        \textbf{DÉPARTEMENT}
+        \nodepart{second}
+        \underline{id\_departement}\\
+        nom\_departement\\
+        description\_dep
+    };
+    \node[assoc, right=1.7cm of dep] (app) {Appartenir};
+    \node[ent, right=1.7cm of app] (emp) {
+        \textbf{EMPLOYÉ}
+        \nodepart{second}
+        \underline{id\_employe}\\
+        matricule\\
+        nom\\
+        prenom\\
+        email\\
+        telephone\\
+        adresse\\
+        sexe\\
+        date\_naissance\\
+        date\_embauche\\
+        poste\\
+        salaire\\
+        statut\_employe\\
+        solde\_conges
+    };
+
+    \node[assoc, below=1.6cm of emp] (pos) {Posséder};
+    \node[ent, below=1.3cm of pos] (hor) {
+        \textbf{HORAIRE}
+        \nodepart{second}
+        \underline{id\_horaire}\\
+        jour\_semaine\\
+        heure\_debut\\
+        heure\_fin\\
+        duree\_heures\\
+        date\_application
+    };
+
+    \node[assoc, left=1.55cm of pos] (dem) {Demander};
+    \node[ent, below=1.3cm of dem] (con) {
+        \textbf{CONGÉ}
+        \nodepart{second}
+        \underline{id\_conge}\\
+        type\_conge\\
+        date\_debut\\
+        date\_fin\\
+        nb\_jours\\
+        motif\\
+        date\_demande\\
+        statut\_conge\\
+        date\_decision
+    };
+
+    \node[assoc, right=1.55cm of pos] (rec) {Recevoir};
+    \node[ent, below=1.3cm of rec] (eva) {
+        \textbf{ÉVALUATION}
+        \nodepart{second}
+        \underline{id\_evaluation}\\
+        date\_evaluation\\
+        evaluateur\\
+        qualite\_travail\\
+        productivite\\
+        ponctualite\\
+        esprit\_equipe\\
+        note\_globale\\
+        commentaires\\
+        recommandations
+    };
+
+    \draw (dep) -- node[card, above] {1,n} (app);
+    \draw (app) -- node[card, above] {1,1} (emp);
+    \draw (emp) -- node[card, right] {0,n} (pos);
+    \draw (pos) -- node[card, right] {1,1} (hor);
+    \draw (emp.south west) -- node[card, left] {0,n} (dem);
+    \draw (dem) -- node[card, left] {1,1} (con);
+    \draw (emp.south east) -- node[card, right] {0,n} (rec);
+    \draw (rec) -- node[card, right] {1,1} (eva);
+\end{tikzpicture}%
+}
+\caption{MCD du système de gestion des employés}
+\end{figure}
+
+Les identifiants sont soulignés. Les attributs calculés, à savoir la durée, le nombre de jours et la note globale, figurent dans le modèle parce qu'ils sont mémorisés après calcul.
+
+%----------------------------------------------------------------
+\chapter{MLD -- Modèle Logique de Données}
+
+Le passage du MCD au MLD relationnel applique les règles suivantes.
+\begin{itemize}
+    \item Chaque entité devient une table.
+    \item L'identifiant de l'entité devient la clé primaire.
+    \item Une association 1,n / 1,1 se traduit par une clé étrangère placée du côté 1,1.
+\end{itemize}
+
+Les clés primaires sont notées en souligné. Les clés étrangères sont précédées du symbole \#.
+
+\begin{description}[style=nextline, leftmargin=0pt]
+    \item[\texttt{departments}]
+        \underline{id\_departement}, nom\_departement, description\_dep
+
+    \item[\texttt{employees}]
+        \underline{id\_employe}, matricule, nom, prenom, email, telephone, adresse,\\
+        sexe, date\_naissance, date\_embauche, poste, salaire,\\
+        statut\_employe, solde\_conges, \#id\_departement
+
+    \item[\texttt{work\_schedules}]
+        \underline{id\_horaire}, jour\_semaine, heure\_debut, heure\_fin,\\
+        duree\_heures, date\_application, \#id\_employe
+
+    \item[\texttt{leave\_requests}]
+        \underline{id\_conge}, type\_conge, date\_debut, date\_fin, nb\_jours, motif,\\
+        date\_demande, statut\_conge, date\_decision, \#id\_employe
+
+    \item[\texttt{evaluations}]
+        \underline{id\_evaluation}, date\_evaluation, evaluateur, qualite\_travail,\\
+        productivite, ponctualite, esprit\_equipe, note\_globale,\\
+        commentaires, recommandations, \#id\_employe
+\end{description}
+
+\section{Contraintes d'intégrité}
+
+\begin{itemize}
+    \item La clé département de l'employé référence la table des départements. Un département encore utilisé ne peut pas être supprimé.
+    \item Les horaires, congés et évaluations référencent l'employé. La suppression d'un employé supprime ces lignes.
+    \item \texttt{employees.matricule} et \texttt{employees.email} sont uniques.
+    \item Le couple (\texttt{id\_employe}, \texttt{jour\_semaine}) est unique dans \texttt{work\_schedules}.
+    \item \texttt{departments.nom\_departement} est unique.
+\end{itemize}
+
+Une table \texttt{users} complète le schéma pour l'authentification du responsable RH. Elle n'appartient pas au MCD métier : elle ne décrit pas un employé.
+
+%----------------------------------------------------------------
+\chapter{MCT -- Modèle Conceptuel des Traitements}
+
+Le MCT décrit ce que le système doit faire, sans préciser qui le fait ni avec quel outil. Un processus est déclenché par un événement, produit un résultat et peut se synchroniser.
+
+\section{Processus d'authentification}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[node distance=0.7cm]
+    \node[evt] (e1) {Identifiants saisis};
+    \node[op, below=of e1] (o1) {Vérifier le compte RH};
+    \node[evt, below=of o1] (e2) {Session ouverte \textbf{ou} accès refusé};
+    \draw[arr] (e1) -- (o1);
+    \draw[arr] (o1) -- (e2);
+\end{tikzpicture}
+\caption{MCT -- authentification}
+\end{figure}
+
+\section{Processus de gestion des employés}
+
+\begin{figure}[ht]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=0.55cm and 0.7cm]
+    \node[evt] (e1) {Demande d'ajout};
+    \node[evt, right=1.4cm of e1] (e2) {Demande de modification};
+    \node[evt, right=1.4cm of e2] (e3) {Demande de suppression};
+    \node[op, below=1.05cm of e2, text width=9.6cm] (o1)
+        {Contrôler l'unicité, le département et les dates\\
+         Enregistrer, mettre à jour ou supprimer l'employé};
+    \node[evt, below=of o1] (s1) {Fiche créée, mise à jour ou supprimée \textbf{ou} erreur};
+    \draw[arr] (e1) -- (o1);
+    \draw[arr] (e2) -- (o1);
+    \draw[arr] (e3) -- (o1);
+    \draw[arr] (o1) -- (s1);
+\end{tikzpicture}%
+}
+\caption{MCT -- employés}
+\end{figure}
+
+\section{Processus de gestion des horaires}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[node distance=0.7cm]
+    \node[evt] (e1) {Horaire à attribuer ou à modifier};
+    \node[op, below=of e1, text width=10.2cm] (o1)
+        {Vérifier l'employé, le jour unique et l'ordre des heures\\
+         Calculer la durée\\
+         Enregistrer l'horaire};
+    \node[evt, below=of o1] (s1) {Planning mis à jour};
+    \draw[arr] (e1) -- (o1);
+    \draw[arr] (o1) -- (s1);
+\end{tikzpicture}
+\caption{MCT -- horaires}
+\end{figure}
+
+\section{Processus de gestion des congés}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[node distance=0.55cm]
+    \node[evt] (e1) {Demande de congé};
+    \node[op, below=of e1, text width=10.4cm] (o1)
+        {Vérifier les dates, les jours ouvrés, le chevauchement et le solde\\
+         Enregistrer la demande au statut « en attente »};
+    \node[evt, below=of o1] (e2) {Décision du responsable RH};
+    \node[op, below=of e2, text width=10.4cm] (o2)
+        {Approuver, refuser ou annuler\\
+         Mettre à jour le solde si le type de congé le prévoit};
+    \node[evt, below=of o2] (s1) {Demande traitée et historique conservé};
+    \draw[arr] (e1) -- (o1);
+    \draw[arr] (o1) -- (e2);
+    \draw[arr] (e2) -- (o2);
+    \draw[arr] (o2) -- (s1);
+\end{tikzpicture}
+\caption{MCT -- congés}
+\end{figure}
+
+Les synchronisations du processus de congé sont les suivantes.
+\begin{itemize}
+    \item La demande n'est enregistrée que si les dates sont cohérentes, s'il existe au moins un jour ouvré, s'il n'y a pas de chevauchement avec un congé approuvé, et si le solde suffit pour un congé annuel ou exceptionnel.
+    \item L'approbation et le refus n'ont lieu que si la demande est encore en attente.
+    \item L'annulation n'a lieu que si la demande est en attente ou approuvée.
+\end{itemize}
+
+\section{Processus d'évaluation}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[node distance=0.7cm]
+    \node[evt] (e1) {Évaluation saisie};
+    \node[op, below=of e1, text width=10.2cm] (o1)
+        {Contrôler les notes de 0 à 20 et la date\\
+         Calculer la note globale\\
+         Enregistrer l'évaluation};
+    \node[evt, below=of o1] (s1) {Historique de l'employé mis à jour};
+    \draw[arr] (e1) -- (o1);
+    \draw[arr] (o1) -- (s1);
+\end{tikzpicture}
+\caption{MCT -- évaluations}
+\end{figure}
+
+\section{Processus du tableau de bord}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[node distance=0.7cm]
+    \node[evt] (e1) {Ouverture du tableau de bord};
+    \node[op, below=of e1, text width=10.4cm] (o1)
+        {Compter les employés, les départements et les congés\\
+         Calculer la moyenne des évaluations\\
+         Construire les répartitions et l'évolution des demandes};
+    \node[evt, below=of o1] (s1) {Indicateurs affichés};
+    \draw[arr] (e1) -- (o1);
+    \draw[arr] (o1) -- (s1);
+\end{tikzpicture}
+\caption{MCT -- tableau de bord}
+\end{figure}
+
+%----------------------------------------------------------------
+\chapter{MCTA -- Modèle Conceptuel des Traitements Automatisés}
+
+Le MCTA reprend les traitements du MCT et précise ceux que le système exécute seul, dès qu'une condition est réunie. Le responsable RH déclenche l'opération ; le système applique les calculs et les contrôles.
+
+\begin{longtable}{p{3.4cm} p{5.3cm} p{5.4cm}}
+    \toprule
+    \textbf{Traitement} & \textbf{Déclencheur} & \textbf{Action automatique} \\
+    \midrule
+    \endhead
+    Durée d'horaire & Enregistrement ou modification d'un horaire & Calcul de \texttt{duree\_heures} à partir de l'heure de début et de l'heure de fin. \\
+    Total hebdomadaire & Consultation du planning ou de la fiche employé & Somme des durées des horaires de l'employé. \\
+    Jours de congé & Création, modification ou approbation d'une demande & Comptage des jours du lundi au vendredi. Les week-ends sont exclus. \\
+    Contrôle de dates & Saisie d'une période de congé & Refus si la fin précède le début, ou si aucun jour ouvré n'existe. \\
+    Anti-chevauchement & Création, modification ou approbation & Refus si la période croise un congé déjà approuvé du même employé. \\
+    Contrôle du solde & Demande ou approbation d'un congé annuel ou exceptionnel & Refus si le nombre de jours dépasse le solde. \\
+    Débit du solde & Approbation d'un congé annuel ou exceptionnel & Soustraction des jours au solde de l'employé. \\
+    Crédit du solde & Annulation d'un congé annuel ou exceptionnel déjà approuvé & Restitution des jours au solde. \\
+    Note globale & Enregistrement ou modification d'une évaluation & Moyenne des quatre critères, arrondie à deux décimales. \\
+    Statistiques & Affichage du tableau de bord & Calcul des effectifs, des congés et des moyennes à partir de la base. \\
+    Unicité d'horaire & Attribution d'un horaire & Refus si l'employé a déjà une plage ce jour-là. \\
+    Protection du département & Suppression d'un département & Refus s'il contient encore des employés. \\
+    \bottomrule
+\end{longtable}
+
+\section{Traitement automatisé d'une demande de congé}
+
+\begin{enumerate}
+    \item Lire l'employé, le type, les dates et le motif.
+    \item Vérifier que la date de fin n'est pas antérieure à la date de début.
+    \item Calculer le nombre de jours ouvrés.
+    \item Vérifier qu'aucun congé approuvé du même employé ne chevauche la période.
+    \item Si le type est annuel ou exceptionnel, vérifier le solde.
+    \item Enregistrer la demande avec le statut \og en attente \fg{}, le nombre de jours et la date du jour.
+\end{enumerate}
+
+\section{Traitement automatisé d'une approbation}
+
+\begin{enumerate}
+    \item Vérifier que la demande est en attente.
+    \item Rejouer les contrôles de dates, de chevauchement et de solde.
+    \item Si le type le prévoit, diminuer le solde.
+    \item Passer la demande au statut \og approuvé \fg{} et mémoriser la date de décision.
+\end{enumerate}
+
+Ces deux traitements s'exécutent dans une transaction : en cas d'échec, ni la demande ni le solde ne sont modifiés.
+
+%----------------------------------------------------------------
+\chapter{CVO -- Cycle de Vie des Objets}
+
+Le CVO décrit les états successifs d'un objet, de sa création à sa disparition, ainsi que les événements qui font changer d'état.
+
+\section{CVO de l'employé}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[node distance=1.5cm and 2.3cm]
+    \node[state] (c) {Créé\\Actif};
+    \node[state, right=of c] (m) {Modifié};
+    \node[state, below=of c] (i) {Inactif};
+    \node[state, below=of m] (s) {Supprimé};
+    \draw[arr] (c) -- node[above, font=\scriptsize] {mise à jour} (m);
+    \draw[arr] (c) -- node[left, font=\scriptsize] {désactivation} (i);
+    \draw[arr] (i) -- node[below, font=\scriptsize] {réactivation} (c);
+    \draw[arr] (m) -- node[right, font=\scriptsize] {suppression} (s);
+    \draw[arr] (c.south east) -- (s.north west);
+    \draw[arr] (i) -- node[below, font=\scriptsize] {suppression} (s);
+\end{tikzpicture}
+\caption{Cycle de vie de l'employé}
+\end{figure}
+
+À la création, l'employé est en général actif et reçoit un solde de congés. Il peut être modifié, passer inactif, redevenir actif, puis être supprimé. La suppression emporte ses horaires, ses congés et ses évaluations.
+
+\section{CVO du département}
+
+Un département est créé, éventuellement modifié, puis supprimé seulement s'il ne contient plus d'employé.
+
+\section{CVO de l'horaire}
+
+Un horaire est créé lorsqu'il est attribué à un employé. Il peut être modifié (jour, heures, date d'application). Il disparaît s'il est supprimé, ou si l'employé est supprimé. Sa durée est recalculée à chaque enregistrement.
+
+\section{CVO de la demande de congé}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[node distance=1.35cm and 1.7cm]
+    \node[state] (a) {En attente};
+    \node[state, below left=1.5cm and 0.4cm of a] (p) {Approuvé};
+    \node[state, below=1.5cm of a] (r) {Refusé};
+    \node[state, below right=1.5cm and 0.4cm of a] (n) {Annulé};
+    \draw[arr] (a) -- node[left, font=\scriptsize] {approbation} (p);
+    \draw[arr] (a) -- node[right, font=\scriptsize] {refus} (r);
+    \draw[arr] (a) -- node[right, font=\scriptsize] {annulation} (n);
+    \draw[arr] (p) -- node[below, font=\scriptsize] {annulation} (n);
+\end{tikzpicture}
+\caption{Cycle de vie de la demande de congé}
+\end{figure}
+
+\noindent\begin{tabularx}{\textwidth}{@{}l X@{}}
+    \toprule
+    \textbf{État} & \textbf{Opérations encore possibles} \\
+    \midrule
+    En attente & Modification, approbation, refus, annulation \\
+    Approuvé & Annulation, avec recréditation du solde si le type le prévoit \\
+    Refusé & Aucune. L'historique est conservé. \\
+    Annulé & Aucune. L'historique est conservé. \\
+    \bottomrule
+\end{tabularx}
+
+\vspace{0.3cm}
+Les états \og refusé \fg{} et \og annulé \fg{} sont terminaux. Une demande n'est pas effacée : l'annulation change seulement son statut.
+
+\section{CVO de l'évaluation}
+
+Une évaluation est créée, peut être modifiée, puis supprimée. Chaque enregistrement recalcule la note globale. L'historique d'un employé est la suite de ses évaluations, classées par date.
+
+\section{CVO du compte RH}
+
+Le compte est créé par les données initiales. Il passe à l'état \og connecté \fg{} après une authentification réussie, puis à l'état \og déconnecté \fg{} à la fermeture de session. Un échec de connexion laisse le compte déconnecté.
+
+%----------------------------------------------------------------
+\chapter{MOT -- Modèle Organisationnel des Traitements}
+
+Le MOT précise \emph{qui} réalise chaque traitement, \emph{où} et \emph{quand}. Deux postes interviennent : le responsable RH et le système.
+
+\section{Acteurs et postes}
+
+\noindent\begin{tabularx}{\textwidth}{@{}l X X@{}}
+    \toprule
+    \textbf{Poste} & \textbf{Acteur} & \textbf{Rôle} \\
+    \midrule
+    Service RH & Responsable RH & Saisit, consulte, décide et confirme les opérations. \\
+    Application & Système & Contrôle, calcule, enregistre et affiche. \\
+    \bottomrule
+\end{tabularx}
+
+\vspace{0.35cm}
+L'employé n'est pas un acteur opérationnel de cette version : son dossier est tenu par le responsable RH.
+
+\section{Organisation des traitements}
+
+\begin{longtable}{p{3.5cm} p{2.5cm} p{2.3cm} p{5.4cm}}
+    \toprule
+    \textbf{Traitement} & \textbf{Poste} & \textbf{Nature} & \textbf{Organisation} \\
+    \midrule
+    \endhead
+    Connexion & RH puis système & Manuel puis automatique & Le RH saisit ses identifiants. Le système ouvre ou refuse la session. \\
+    Ajout d'un employé & RH puis système & Manuel puis automatique & Le RH remplit la fiche. Le système valide et enregistre. \\
+    Recherche et filtre & RH puis système & Manuel puis automatique & Le RH saisit un nom, un matricule ou un département. Le système affiche la liste. \\
+    Suppression & RH puis système & Manuel puis automatique & Le RH confirme. Le système supprime si les contraintes le permettent. \\
+    Attribution d'un horaire & RH puis système & Manuel puis automatique & Le RH choisit l'employé et la plage. Le système calcule la durée. \\
+    Planning hebdomadaire & Système & Automatique & Affichage des jours et du total d'heures. \\
+    Dépôt d'un congé & RH puis système & Manuel puis automatique & Le RH saisit la demande. Le système calcule les jours et contrôle les règles. \\
+    Décision sur un congé & RH puis système & Manuel puis automatique & Le RH approuve, refuse ou annule. Le système met à jour le statut et le solde. \\
+    Évaluation & RH puis système & Manuel puis automatique & Le RH saisit les critères. Le système calcule la note sur 20. \\
+    Tableau de bord & Système & Automatique & Calcul et affichage des indicateurs à l'ouverture. \\
+    \bottomrule
+\end{longtable}
+
+\section{Enchaînement organisationnel d'un congé}
+
+\begin{enumerate}
+    \item Le responsable RH ouvre le module Congés et crée une demande pour un employé.
+    \item Le système contrôle la période, calcule les jours ouvrés et place la demande en attente.
+    \item Le responsable RH consulte la demande et décide.
+    \item En cas d'approbation, le système débite le solde si le type de congé le prévoit.
+    \item En cas de refus, le système change le statut sans toucher au solde.
+    \item En cas d'annulation d'un congé approuvé, le système recrédite le solde si nécessaire.
+    \item La demande reste visible dans l'historique et dans la fiche de l'employé.
+\end{enumerate}
+
+\section{Fréquence}
+
+\begin{itemize}
+    \item La gestion des employés est ponctuelle : embauche, changement de poste, départ.
+    \item Les horaires sont définis lors de l'affectation, puis consultés chaque semaine.
+    \item Les congés sont traités au fil des demandes.
+    \item Les évaluations sont périodiques.
+    \item Le tableau de bord est consulté à chaque ouverture de l'application.
+\end{itemize}
+
+%----------------------------------------------------------------
+\chapter{Synthèse}
+
+La conception relie les six modèles au même besoin.
+
+\begin{itemize}
+    \item Le \textbf{MCD} fixe les cinq entités métier et leurs associations.
+    \item Le \textbf{MLD} traduit ces associations en tables et en clés étrangères.
+    \item Le \textbf{MCT} décrit les processus, indépendamment de l'organisation.
+    \item Le \textbf{MCTA} isole les calculs et les contrôles exécutés par le système.
+    \item Le \textbf{CVO} suit les états de l'employé, du congé et des autres objets.
+    \item Le \textbf{MOT} répartit les traitements entre le responsable RH et le système.
+\end{itemize}
+
+Cette conception sert de base à la réalisation Laravel : modèles Eloquent, migrations MySQL, contrôleurs et vues Blade.
+
+\end{document}
