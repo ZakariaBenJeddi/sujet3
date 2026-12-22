@@ -1,0 +1,154 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{setspace}
+\usepackage{array}
+\usepackage{tabularx}
+
+\geometry{margin=2.4cm}
+\setstretch{1.15}
+\setlist[itemize]{leftmargin=1.4cm, itemsep=0.35em, topsep=0.4em}
+\definecolor{titre}{HTML}{1F4E79}
+
+\pagestyle{plain}
+
+\begin{document}
+
+\begin{center}
+    {\large Matières : \dotfill}
+    \vspace{1.1cm}
+
+    {\LARGE\bfseries\color{titre} Cahier des charges}\\[0.35cm]
+    {\large Projet Orienté Développement}
+    \vspace{0.9cm}
+
+    {\Large\bfseries Projet : Conception et réalisation d'une application\\
+    de gestion des employés}
+\end{center}
+
+\vspace{0.6cm}
+
+\section*{Contexte et Objectifs}
+
+\begin{itemize}
+    \item Permettre à une entreprise de gérer, dans une seule application, ses employés, leurs horaires, leurs congés et leurs évaluations professionnelles.
+    \item Offrir au service des ressources humaines un espace centralisé pour consulter, mettre à jour et suivre les dossiers du personnel.
+    \item Automatiser le calcul des jours de congé, la mise à jour des soldes, le calcul des notes et la production des statistiques.
+    \item Remplacer le suivi dispersé dans des fichiers par une base de données fiable, exploitable pour le pilotage de l'effectif.
+\end{itemize}
+
+\section*{Besoin Fonctionnel}
+
+\begin{itemize}
+    \item \textbf{Gestion des employés :} ajout, modification et suppression avec confirmation, liste, recherche par nom, prénom ou matricule, filtre par département et consultation de la fiche détaillée (matricule, identité, contact, adresse, sexe, dates, poste, département, salaire, statut et solde de congés).
+    \item \textbf{Gestion des horaires :} création, modification et suppression d'un horaire, attribution à un employé, définition du jour, des heures de début et de fin et de la date d'application, calcul de la durée, consultation des horaires et du planning hebdomadaire, affichage du nombre d'heures travaillées.
+    \item \textbf{Gestion des congés :} création d'une demande, consultation, modification d'une demande en attente, annulation, acceptation et refus. Le système calcule les jours ouvrés, refuse les dates incohérentes et les chevauchements avec un congé approuvé, puis met à jour le solde après approbation. Les statuts sont : en attente, approuvé, refusé et annulé.
+    \item \textbf{Évaluation des employés :} ajout, modification, suppression et consultation des évaluations, recherche par employé et historique. Chaque évaluation porte une note globale sur 20, issue de la qualité du travail, de la productivité, de la ponctualité et de l'esprit d'équipe, avec commentaires et recommandations.
+    \item \textbf{Tableau de bord :} cartes statistiques (effectif total, actifs, inactifs, départements, congés en attente, congés approuvés, moyenne des évaluations) et graphiques (répartition par département, répartition par statut, évolution des demandes de congés, moyenne des évaluations). Tous les indicateurs sont calculés depuis la base de données.
+\end{itemize}
+
+\section*{Technologies envisagées}
+
+\begin{itemize}
+    \item \textbf{Backend :} PHP 8 et Laravel.
+    \item \textbf{Frontend :} HTML5, CSS3 et JavaScript vanilla, avec le moteur de templates Blade. Aucun framework frontend (React, Vue ou Angular).
+    \item \textbf{Base de données :} MySQL, base \texttt{gestion\_employes}, accès aux données avec Eloquent ORM.
+    \item \textbf{Architecture :} MVC (Modèle -- Vue -- Contrôleur).
+    \item \textbf{Dépendances et exécution :} Composer, migrations et seeders Laravel, serveur de développement \texttt{php artisan serve}.
+\end{itemize}
+
+\section*{Architecture du système}
+
+\begin{itemize}
+    \item \textbf{Module Employés :} dossiers du personnel et départements.
+    \item \textbf{Module Horaires :} plages de travail, planning hebdomadaire et volume d'heures.
+    \item \textbf{Module Congés :} demandes, décisions, historique et solde.
+    \item \textbf{Module Évaluations :} critères, note sur 20 et historique par employé.
+    \item \textbf{Module Tableau de bord :} indicateurs et graphiques calculés dynamiquement.
+    \item \textbf{Authentification :} accès réservé au responsable RH, avec session, protection CSRF et validation des formulaires.
+    \item \textbf{Base de données :} tables \texttt{departments}, \texttt{employees}, \texttt{work\_schedules}, \texttt{leave\_requests} et \texttt{evaluations}, reliées par des clés étrangères.
+    \item \textbf{Interface web :} barre latérale (Dashboard, Employés, Horaires, Congés, Évaluations), tableaux, formulaires et confirmations de suppression.
+\end{itemize}
+
+\section*{Étapes du projet}
+
+\begin{itemize}
+    \item Analyse du besoin de gestion du personnel et des traitements attendus pour chaque module.
+    \item Rédaction des spécifications fonctionnelles, des règles métier et des contraintes techniques.
+    \item Conception de l'architecture MVC et du schéma de la base de données.
+    \item Développement des modèles, des migrations, des contrôleurs et des vues Blade.
+    \item Intégration des cinq modules, des contrôles de cohérence et du tableau de bord.
+    \item Jeu de données de démonstration, tests des opérations CRUD et rédaction du guide d'installation.
+\end{itemize}
+
+\section*{Contraintes}
+
+\begin{itemize}
+    \item Respect de l'architecture MVC et des conventions Laravel.
+    \item Utilisation exclusive de Blade, HTML, CSS et JavaScript vanilla côté interface.
+    \item Intégrité des données : clés primaires, clés étrangères, unicité du matricule et de l'e-mail, validation des formulaires.
+    \item Règles métier des congés : cohérence des dates, jours ouvrés, absence de chevauchement avec un congé approuvé et mise à jour du solde.
+    \item Sécurité : authentification, jetons CSRF, requêtes via Eloquent et protection des routes sensibles.
+    \item Confidentialité des données personnelles des employés (Loi 09-08 relative à la protection des données à caractère personnel).
+    \item Interface en français, lisible et utilisable sur grand et petit écran.
+\end{itemize}
+
+\section*{Livrables attendus}
+
+\textbf{Obligatoire}
+
+\begin{itemize}
+    \item \textbf{Livrable 1 :} rapport d'analyse avec base de données
+    \begin{itemize}
+        \item Identification du problème et définition du besoin.
+        \item Analyse du système d'information.
+        \item Conception de la base de données \texttt{gestion\_employes}.
+    \end{itemize}
+    \item \textbf{Livrable 2 :} démonstration et test
+    \begin{itemize}
+        \item Développement de la solution (Laravel, MySQL, Blade).
+        \item Tests des cinq modules et compilation du projet.
+    \end{itemize}
+\end{itemize}
+
+\section*{Planning et Livrables}
+
+\textbf{Dates clés :}
+\begin{itemize}
+    \item Début du projet : 13 octobre 2026.
+    \item Livrable 1 : semaine du 24 novembre 2026.
+    \item Livrable 2 : semaine du 15 décembre 2026.
+    \item Soutenances : semaines du 22 et du 29 décembre 2026.
+\end{itemize}
+
+\vspace{1.1cm}
+
+\noindent
+\begin{tabularx}{\textwidth}{@{}X X@{}}
+\textbf{Signature des membres de l'équipe du projet}
+&
+\textbf{Signature des enseignants}
+\\[1.1cm]
+Rawane Skalli
+&
+Pr. Hajar Sitti
+\\[0.9cm]
+Najwa El Mrabet
+&
+Pr. Hanane Bais
+\\[0.9cm]
+Ilham Guadouli
+&
+Pr. Naima Baba
+\\[0.9cm]
+&
+Pr. Sana Abakarim
+\\
+\end{tabularx}
+
+\end{document}

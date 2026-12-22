@@ -1,0 +1,632 @@
+% Document principal Overleaf.
+% Compilation : pdflatex main.tex  (deux fois, pour la table des matières)
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{setspace}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,shapes.multipart,arrows.meta,positioning,calc,fit,backgrounds}
+
+\geometry{margin=2.2cm}
+\onehalfspacing
+\setlist[enumerate]{itemsep=0.18em}
+\setlist[itemize]{itemsep=0.12em}
+
+\definecolor{navy}{HTML}{0C1B33}
+\definecolor{blue}{HTML}{1D4ED8}
+\definecolor{soft}{HTML}{E8EFFF}
+\definecolor{ok}{HTML}{0F766E}
+\definecolor{wait}{HTML}{B45309}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=navy,
+    urlcolor=blue,
+    pdftitle={Conception -- Système de gestion des employés}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\nouppercase{\leftmark}}
+\fancyhead[R]{SGE -- Conception}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\headheight}{14.5pt}
+
+\titleformat{\chapter}[hang]
+    {\normalfont\huge\bfseries\color{navy}\raggedright}
+    {\thechapter}{1em}{}
+\titlespacing*{\chapter}{0pt}{0pt}{12pt}
+
+\tikzset{
+    ent/.style={rectangle split, rectangle split parts=2, draw=navy, fill=soft,
+        text width=3.55cm, align=left, inner sep=4.5pt, font=\scriptsize},
+    assoc/.style={ellipse, draw=blue, fill=white, align=center, inner sep=3pt,
+        font=\scriptsize\bfseries, minimum width=1.7cm},
+    card/.style={font=\scriptsize, fill=white, inner sep=1pt},
+    rel/.style={rectangle, draw=navy, fill=soft, align=left, inner sep=5pt,
+        font=\scriptsize, text width=3.7cm},
+    evt/.style={ellipse, draw=blue, fill=white, align=center, inner sep=3pt,
+        font=\scriptsize, text width=2.5cm},
+    op/.style={rectangle, draw=navy, fill=soft, align=center, inner sep=5pt,
+        font=\scriptsize, text width=4.6cm},
+    cond/.style={diamond, aspect=2.6, draw=wait, fill=white, align=center,
+        inner sep=1pt, font=\scriptsize, text width=3.15cm,
+        execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
+    state/.style={rounded corners=4pt, draw=navy, fill=soft, minimum width=2.3cm,
+        minimum height=0.78cm, align=center, font=\scriptsize},
+    lane/.style={rectangle, draw=navy, fill=navy, text=white, align=center,
+        font=\scriptsize\bfseries, minimum height=0.55cm},
+    arr/.style={-{Stealth[length=2mm]}, thick, draw=navy},
+    darr/.style={-{Stealth[length=2mm]}, thick, draw=blue}
+}
+
+\newcommand{\diagram}[1]{\resizebox{\textwidth}{!}{#1}}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{1cm}
+    {\Large Projet Orienté Développement (POD)\par}
+    \vspace{0.3cm}
+    {\large Système de gestion des employés\par}
+    \vspace{1.2cm}
+    \rule{\textwidth}{1.2pt}\\[0.4cm]
+    {\Huge\bfseries\color{navy} Partie conception\par}
+    \vspace{0.35cm}
+    {\LARGE MCD -- MLD -- MCT -- MCTA -- CVO -- MOT\par}
+    \rule{\textwidth}{1.2pt}\\[1cm]
+    \begin{tabular}{rl}
+        Étudiantes & Rawane Skalli \\
+                   & Najwa El Mrabet \\
+                   & Ilham Guadouli \\[0.3cm]
+        Encadrantes & Pr. Hajar Sitti \\
+                    & Pr. Hanane Bais \\
+                    & Pr. Naima Baba \\
+                    & Pr. Sana Abakarim \\[0.3cm]
+        Année universitaire & 2026--2027 \\
+    \end{tabular}
+    \vfill
+    {\large Version finale \quad -- \quad 22 décembre 2026\par}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+\chapter{Introduction}
+
+Ce document est la conception Merise du système de gestion des employés. Il produit, à la compilation, le PDF de tous les diagrammes demandés.
+
+\noindent\begin{tabularx}{\textwidth}{@{}l X@{}}
+    \toprule
+    \textbf{Sigle} & \textbf{Modèle} \\
+    \midrule
+    MCD & Modèle Conceptuel de Données \\
+    MLD & Modèle Logique de Données \\
+    MCT & Modèle Conceptuel des Traitements \\
+    MCTA & Modèle Conceptuel des Traitements Automatisés \\
+    CVO & Cycle de Vie des Objets \\
+    MOT & Modèle Organisationnel des Traitements \\
+    \bottomrule
+\end{tabularx}
+
+\vspace{0.35cm}
+Le responsable RH gère les départements, les employés, les horaires, les congés et les évaluations. Les employés sont des personnes suivies dans le système. Ils n'ont pas de compte de connexion.
+
+\chapter{Règles de gestion}
+
+\begin{enumerate}[label=\textbf{RG\arabic*.}]
+    \item Un département a un nom unique et peut regrouper plusieurs employés.
+    \item Un employé appartient à un seul département. Son matricule et son e-mail sont uniques.
+    \item Un département encore occupé ne peut pas être supprimé.
+    \item La suppression d'un employé supprime ses horaires, ses congés et ses évaluations.
+    \item Un employé a au plus un horaire par jour. L'heure de fin suit l'heure de début. La durée est calculée.
+    \item Une demande de congé naît \og en attente \fg{}. Seuls les jours ouvrés sont comptés.
+    \item Une demande ne peut pas chevaucher un congé déjà approuvé du même employé.
+    \item Seule une demande en attente peut être modifiée, approuvée ou refusée.
+    \item Un congé annuel ou exceptionnel approuvé débite le solde. Son annulation le recrédite.
+    \item Une évaluation note quatre critères de 0 à 20. La note globale est leur moyenne.
+    \item Toute opération métier exige un responsable RH authentifié.
+\end{enumerate}
+
+\chapter{MCD -- Modèle Conceptuel de Données}
+
+\section{Entités et associations}
+
+Cinq entités : DÉPARTEMENT, EMPLOYÉ, HORAIRE, CONGÉ, ÉVALUATION.
+
+\noindent\begin{tabularx}{\textwidth}{@{}l c c X@{}}
+    \toprule
+    \textbf{Association} & \textbf{A} & \textbf{B} & \textbf{Cardinalités} \\
+    \midrule
+    Appartenir & DÉPARTEMENT & EMPLOYÉ & 1,n -- 1,1 \\
+    Posséder & EMPLOYÉ & HORAIRE & 0,n -- 1,1 \\
+    Demander & EMPLOYÉ & CONGÉ & 0,n -- 1,1 \\
+    Recevoir & EMPLOYÉ & ÉVALUATION & 0,n -- 1,1 \\
+    \bottomrule
+\end{tabularx}
+
+\section{Diagramme du MCD}
+
+\begin{figure}[H]
+\centering
+\diagram{%
+\begin{tikzpicture}[node distance=0.85cm and 0.55cm]
+    \node[ent] (dep) {
+        \textbf{DÉPARTEMENT}
+        \nodepart{second}
+        \underline{id\_departement}\\
+        nom\_departement\\
+        description\_dep
+    };
+    \node[assoc, below=of dep] (app) {Appartenir};
+    \node[ent, below=of app] (emp) {
+        \textbf{EMPLOYÉ}
+        \nodepart{second}
+        \underline{id\_employe}\\
+        matricule, nom, prenom\\
+        email, telephone, adresse\\
+        sexe, date\_naissance\\
+        date\_embauche, poste\\
+        salaire, statut\_employe\\
+        solde\_conges
+    };
+
+    \node[assoc, below left=1.15cm and 2.5cm of emp] (dem) {Demander};
+    \node[assoc, below=1.15cm of emp] (pos) {Posséder};
+    \node[assoc, below right=1.15cm and 2.5cm of emp] (rec) {Recevoir};
+
+    \node[ent, below=of dem] (con) {
+        \textbf{CONGÉ}
+        \nodepart{second}
+        \underline{id\_conge}\\
+        type\_conge\\
+        date\_debut, date\_fin\\
+        nb\_jours, motif\\
+        date\_demande\\
+        statut\_conge\\
+        date\_decision
+    };
+    \node[ent, below=of pos] (hor) {
+        \textbf{HORAIRE}
+        \nodepart{second}
+        \underline{id\_horaire}\\
+        jour\_semaine\\
+        heure\_debut, heure\_fin\\
+        duree\_heures\\
+        date\_application
+    };
+    \node[ent, below=of rec] (eva) {
+        \textbf{ÉVALUATION}
+        \nodepart{second}
+        \underline{id\_evaluation}\\
+        date\_evaluation\\
+        evaluateur\\
+        qualite\_travail\\
+        productivite\\
+        ponctualite\\
+        esprit\_equipe\\
+        note\_globale\\
+        commentaires\\
+        recommandations
+    };
+
+    \draw (dep) -- node[card, right] {1,n} (app);
+    \draw (app) -- node[card, right] {1,1} (emp);
+    \draw (emp) -- node[card, left] {0,n} (dem);
+    \draw (dem) -- node[card, left] {1,1} (con);
+    \draw (emp) -- node[card, right] {0,n} (pos);
+    \draw (pos) -- node[card, right] {1,1} (hor);
+    \draw (emp) -- node[card, right] {0,n} (rec);
+    \draw (rec) -- node[card, right] {1,1} (eva);
+\end{tikzpicture}%
+}
+\caption{MCD du système de gestion des employés}
+\end{figure}
+
+Les identifiants sont soulignés. La durée, le nombre de jours et la note globale sont mémorisés après calcul.
+
+\chapter{MLD -- Modèle Logique de Données}
+
+Chaque entité devient une table. Chaque association 1,n / 1,1 place une clé étrangère du côté 1,1.
+
+{\raggedright
+\begin{description}[style=nextline, leftmargin=0pt]
+    \item[\texttt{departments}] \underline{id\_departement}, nom\_departement, description\_dep
+    \item[\texttt{employees}] \underline{id\_employe}, matricule, nom, prenom, email, telephone, adresse, sexe, date\_naissance, date\_embauche, poste, salaire, statut\_employe, solde\_conges, \#id\_departement
+    \item[\texttt{work\_schedules}] \underline{id\_horaire}, jour\_semaine, heure\_debut, heure\_fin, duree\_heures, date\_application, \#id\_employe
+    \item[\texttt{leave\_requests}] \underline{id\_conge}, type\_conge, date\_debut, date\_fin, nb\_jours, motif, date\_demande, statut\_conge, date\_decision, \#id\_employe
+    \item[\texttt{evaluations}] \underline{id\_evaluation}, date\_evaluation, evaluateur, qualite\_travail, productivite, ponctualite, esprit\_equipe, note\_globale, commentaires, recommandations, \#id\_employe
+\end{description}
+}
+
+\section{Diagramme du MLD}
+
+\begin{figure}[H]
+\centering
+\diagram{%
+\begin{tikzpicture}[node distance=1.15cm and 0.7cm]
+    \node[rel] (dep) {\textbf{departments}\\\underline{id\_departement}\\nom\_departement\\description\_dep};
+    \node[rel, below=1.3cm of dep] (emp) {\textbf{employees}\\\underline{id\_employe}\\matricule, email\\statut\_employe, solde\_conges\\\#id\_departement};
+    \node[rel, below left=1.3cm and 0.15cm of emp] (con) {\textbf{leave\_requests}\\\underline{id\_conge}\\type\_conge, nb\_jours\\statut\_conge\\\#id\_employe};
+    \node[rel, below=1.3cm of emp] (hor) {\textbf{work\_schedules}\\\underline{id\_horaire}\\jour\_semaine\\duree\_heures\\\#id\_employe};
+    \node[rel, below right=1.3cm and 0.15cm of emp] (eva) {\textbf{evaluations}\\\underline{id\_evaluation}\\note\_globale\\date\_evaluation\\\#id\_employe};
+
+    \draw[darr] (emp.north) -- node[card, right] {FK} (dep.south);
+    \draw[darr] (con.north) -- node[card, left] {FK} (emp.south west);
+    \draw[darr] (hor.north) -- node[card, right] {FK} (emp.south);
+    \draw[darr] (eva.north) -- node[card, right] {FK} (emp.south east);
+\end{tikzpicture}%
+}
+\caption{MLD relationnel : clés primaires soulignées, clés étrangères préfixées par \#}
+\end{figure}
+
+Contraintes : le nom du département, le matricule et l'e-mail sont uniques. Le couple employé-jour est unique. La suppression d'un département occupé est interdite. La suppression d'un employé est en cascade.
+
+\chapter{MCT -- Modèle Conceptuel des Traitements}
+
+Le MCT décrit les processus sans préciser l'acteur ni l'outil. Un ovale est un événement. Un rectangle est une opération. Un losange est une condition.
+
+\section{Authentification}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.55cm]
+    \node[evt] (e1) {Identifiants saisis};
+    \node[op, below=of e1] (o1) {Vérifier le compte RH};
+    \node[cond, below=of o1] (c1) {Comptes valides ?};
+    \node[evt, below left=0.7cm and 0.3cm of c1] (ok) {Session ouverte};
+    \node[evt, below right=0.7cm and 0.3cm of c1] (ko) {Accès refusé};
+    \draw[arr] (e1) -- (o1);
+    \draw[arr] (o1) -- (c1);
+    \draw[arr] (c1) -- node[left, font=\scriptsize] {oui} (ok);
+    \draw[arr] (c1) -- node[right, font=\scriptsize] {non} (ko);
+\end{tikzpicture}
+\caption{MCT -- authentification}
+\end{figure}
+
+\section{Employés}
+
+\begin{figure}[H]
+\centering
+\diagram{%
+\begin{tikzpicture}[node distance=0.55cm and 0.45cm]
+    \node[evt] (e1) {Ajout demandé};
+    \node[evt, right=of e1] (e2) {Modification demandée};
+    \node[evt, right=of e2] (e3) {Suppression demandée};
+    \node[op, below=1cm of e2, text width=7.2cm] (o1) {Contrôler l'unicité, le département et les dates};
+    \node[cond, below=of o1] (c1) {Données valides ?};
+    \node[op, below left=0.75cm and 0.2cm of c1] (ok) {Enregistrer la fiche};
+    \node[evt, below right=0.75cm and 0.2cm of c1] (ko) {Erreur affichée};
+    \node[evt, below=of ok] (s1) {Liste et fiche à jour};
+    \draw[arr] (e1) -- (o1);
+    \draw[arr] (e2) -- (o1);
+    \draw[arr] (e3) -- (o1);
+    \draw[arr] (o1) -- (c1);
+    \draw[arr] (c1) -- node[left, font=\scriptsize] {oui} (ok);
+    \draw[arr] (c1) -- node[right, font=\scriptsize] {non} (ko);
+    \draw[arr] (ok) -- (s1);
+\end{tikzpicture}%
+}
+\caption{MCT -- gestion des employés}
+\end{figure}
+
+\section{Horaires}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.55cm]
+    \node[evt] (e1) {Horaire saisi};
+    \node[op, below=of e1] (o1) {Vérifier l'employé, le jour unique et les heures};
+    \node[cond, below=of o1] (c1) {Plage valide ?};
+    \node[op, below left=0.75cm and 0.15cm of c1] (ok) {Calculer la durée et enregistrer};
+    \node[evt, below right=0.75cm and 0.15cm of c1] (ko) {Horaire refusé};
+    \node[evt, below=of ok] (s1) {Planning mis à jour};
+    \draw[arr] (e1) -- (o1);
+    \draw[arr] (o1) -- (c1);
+    \draw[arr] (c1) -- node[left, font=\scriptsize] {oui} (ok);
+    \draw[arr] (c1) -- node[right, font=\scriptsize] {non} (ko);
+    \draw[arr] (ok) -- (s1);
+\end{tikzpicture}
+\caption{MCT -- horaires}
+\end{figure}
+
+\section{Congés}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.5cm]
+    \node[evt] (e1) {Demande de congé};
+    \node[op, below=of e1] (o1) {Contrôler dates, jours ouvrés, chevauchement et solde};
+    \node[cond, below=of o1] (c1) {Demande recevable ?};
+    \node[op, below left=0.7cm and 0.1cm of c1] (ok) {Enregistrer en attente};
+    \node[evt, below right=0.7cm and 0.1cm of c1] (ko) {Demande refusée};
+    \node[evt, below=of ok] (e2) {Décision RH};
+    \node[op, below=of e2] (o2) {Approuver, refuser ou annuler};
+    \node[evt, below=of o2] (s1) {Historique et solde à jour};
+    \draw[arr] (e1) -- (o1);
+    \draw[arr] (o1) -- (c1);
+    \draw[arr] (c1) -- node[left, font=\scriptsize] {oui} (ok);
+    \draw[arr] (c1) -- node[right, font=\scriptsize] {non} (ko);
+    \draw[arr] (ok) -- (e2);
+    \draw[arr] (e2) -- (o2);
+    \draw[arr] (o2) -- (s1);
+\end{tikzpicture}
+\caption{MCT -- congés}
+\end{figure}
+
+\section{Évaluations}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.55cm]
+    \node[evt] (e1) {Évaluation saisie};
+    \node[op, below=of e1] (o1) {Contrôler les notes de 0 à 20 et la date};
+    \node[cond, below=of o1] (c1) {Saisie valide ?};
+    \node[op, below left=0.75cm and 0.15cm of c1] (ok) {Calculer la note globale et enregistrer};
+    \node[evt, below right=0.75cm and 0.15cm of c1] (ko) {Évaluation refusée};
+    \node[evt, below=of ok] (s1) {Historique mis à jour};
+    \draw[arr] (e1) -- (o1);
+    \draw[arr] (o1) -- (c1);
+    \draw[arr] (c1) -- node[left, font=\scriptsize] {oui} (ok);
+    \draw[arr] (c1) -- node[right, font=\scriptsize] {non} (ko);
+    \draw[arr] (ok) -- (s1);
+\end{tikzpicture}
+\caption{MCT -- évaluations}
+\end{figure}
+
+\section{Tableau de bord}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.55cm]
+    \node[evt] (e1) {Ouverture du tableau de bord};
+    \node[op, below=of e1] (o1) {Lire employés, congés et évaluations};
+    \node[op, below=of o1] (o2) {Calculer effectifs, moyennes et répartitions};
+    \node[evt, below=of o2] (s1) {Indicateurs affichés};
+    \draw[arr] (e1) -- (o1);
+    \draw[arr] (o1) -- (o2);
+    \draw[arr] (o2) -- (s1);
+\end{tikzpicture}
+\caption{MCT -- tableau de bord}
+\end{figure}
+
+\chapter{MCTA -- Modèle Conceptuel des Traitements Automatisés}
+
+Le MCTA isole les calculs et les contrôles que le système exécute seul, dès qu'une condition est réunie.
+
+\section{Chaîne automatisée d'une demande de congé}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.48cm]
+    \node[evt] (e1) {Demande reçue};
+    \node[cond, below=of e1] (c1) {Dates cohérentes ?};
+    \node[cond, below=of c1] (c2) {Jours ouvrés > 0 ?};
+    \node[cond, below=of c2] (c3) {Pas de chevauchement ?};
+    \node[cond, below=of c3] (c4) {Solde suffisant ?};
+    \node[op, below=of c4] (o1) {Calculer les jours\\ et enregistrer en attente};
+    \node[evt, right=2.4cm of c2] (ko) {Demande rejetée};
+    \node[evt, below=of o1] (s1) {Demande en attente};
+    \draw[arr] (e1) -- (c1);
+    \draw[arr] (c1) -- node[left, font=\scriptsize] {oui} (c2);
+    \draw[arr] (c2) -- node[left, font=\scriptsize] {oui} (c3);
+    \draw[arr] (c3) -- node[left, font=\scriptsize] {oui} (c4);
+    \draw[arr] (c4) -- node[left, font=\scriptsize] {oui} (o1);
+    \draw[arr] (o1) -- (s1);
+    \draw[arr] (c1.east) -| node[pos=0.22, above, font=\scriptsize] {non} (ko.north);
+    \draw[arr] (c2.east) -- node[above, font=\scriptsize] {non} (ko.west);
+    \draw[arr] (c3.east) -| node[pos=0.18, above, font=\scriptsize] {non} (ko.south);
+    \draw[arr] (c4.east) -| node[pos=0.18, below, font=\scriptsize] {non} ($(ko.south)+(0,-0.15)$) -- (ko.south);
+\end{tikzpicture}
+\caption{MCTA -- contrôles automatiques d'une demande de congé}
+\end{figure}
+
+Le contrôle du solde ne s'applique qu'aux congés annuels et exceptionnels.
+
+\section{Approbation automatisée}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.5cm]
+    \node[evt] (e1) {Approbation demandée};
+    \node[cond, below=of e1] (c1) {Statut en attente ?};
+    \node[op, below=of c1] (o1) {Rejouer les contrôles};
+    \node[cond, below=of o1] (c2) {Type avec solde ?};
+    \node[op, below left=0.7cm and 0.05cm of c2] (d) {Débiter le solde};
+    \node[op, below right=0.7cm and 0.05cm of c2] (n) {Ne pas toucher au solde};
+    \node[op, below=1.7cm of c2] (o2) {Passer au statut approuvé};
+    \node[evt, below=of o2] (s1) {Congé approuvé};
+    \node[evt, right=2.2cm of c1] (ko) {Approbation refusée};
+    \draw[arr] (e1) -- (c1);
+    \draw[arr] (c1) -- node[left, font=\scriptsize] {oui} (o1);
+    \draw[arr] (c1) -- node[above, font=\scriptsize] {non} (ko);
+    \draw[arr] (o1) -- (c2);
+    \draw[arr] (c2) -- node[left, font=\scriptsize] {oui} (d);
+    \draw[arr] (c2) -- node[right, font=\scriptsize] {non} (n);
+    \draw[arr] (d) -- (o2);
+    \draw[arr] (n) -- (o2);
+    \draw[arr] (o2) -- (s1);
+\end{tikzpicture}
+\caption{MCTA -- approbation et mise à jour du solde}
+\end{figure}
+
+\section{Autres traitements automatisés}
+
+\begin{figure}[H]
+\centering
+\diagram{%
+\begin{tikzpicture}[node distance=0.7cm and 0.45cm]
+    \node[op] (h) {Horaire enregistré\\Calcul de la durée};
+    \node[op, right=of h] (p) {Planning consulté\\Somme des heures};
+    \node[op, right=of p] (v) {Évaluation enregistrée\\Moyenne sur 20};
+    \node[op, below=1cm of p] (b) {Tableau de bord ouvert\\Statistiques recalculées};
+    \node[op, left=of b] (a) {Congé annulé\\Solde recrédité si besoin};
+    \node[op, right=of b] (d) {Département supprimé\\Refus s'il est occupé};
+\end{tikzpicture}%
+}
+\caption{MCTA -- calculs et contrôles déclenchés par le système}
+\end{figure}
+
+Ces traitements s'exécutent dans une transaction lorsque le solde est modifié : en cas d'échec, ni la demande ni le solde ne changent.
+
+\chapter{CVO -- Cycle de Vie des Objets}
+
+\section{Employé}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=1.8cm and 2.8cm]
+    \node[state] (c) {Créé / Actif};
+    \node[state, right=of c] (m) {Modifié};
+    \node[state, below=of c] (i) {Inactif};
+    \node[state, below=of m] (s) {Supprimé};
+    \draw[arr] (c.north east) to[bend left=16] node[above, font=\scriptsize] {mise à jour} (m.north west);
+    \draw[arr] (m.south west) to[bend left=16] node[below, font=\scriptsize] {mise à jour} (c.south east);
+    \draw[arr] (c) -- node[right, font=\scriptsize] {désactivation} (i);
+    \draw[arr] (i.west) -- ++(-1.15,0) |- node[pos=0.22, left, font=\scriptsize] {réactivation} (c.west);
+    \draw[arr] (m) -- node[right, font=\scriptsize] {suppression} (s);
+    \draw[arr] (i) -- node[above, font=\scriptsize] {suppression} (s);
+\end{tikzpicture}
+\caption{CVO de l'employé}
+\end{figure}
+
+\section{Département, horaire et évaluation}
+
+\begin{figure}[H]
+\centering
+\diagram{%
+\begin{tikzpicture}[node distance=1.35cm and 2.1cm]
+    \node[state] (d1) {Département\\créé};
+    \node[state, right=of d1] (d2) {Modifié};
+    \node[state, right=of d2] (d3) {Supprimé\\si vide};
+    \draw[arr] (d1) -- node[above, font=\scriptsize] {modification} (d2);
+    \draw[arr] (d2) -- node[above, font=\scriptsize] {suppression} (d3);
+
+    \node[state, below=1.5cm of d1] (h1) {Horaire\\attribué};
+    \node[state, right=of h1] (h2) {Modifié};
+    \node[state, right=of h2] (h3) {Supprimé};
+    \draw[arr] (h1) -- node[above, font=\scriptsize] {modification} (h2);
+    \draw[arr] (h2) -- node[above, font=\scriptsize] {suppression} (h3);
+
+    \node[state, below=1.5cm of h1] (v1) {Évaluation\\créée};
+    \node[state, right=of v1] (v2) {Modifiée};
+    \node[state, right=of v2] (v3) {Supprimée};
+    \draw[arr] (v1) -- node[above, font=\scriptsize] {modification} (v2);
+    \draw[arr] (v2) -- node[above, font=\scriptsize] {suppression} (v3);
+\end{tikzpicture}%
+}
+\caption{CVO du département, de l'horaire et de l'évaluation}
+\end{figure}
+
+\section{Demande de congé}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=1.3cm and 1.6cm]
+    \node[state] (a) {En attente};
+    \node[state, below left=1.8cm and 1.5cm of a] (p) {Approuvé};
+    \node[state, below=1.8cm of a] (r) {Refusé};
+    \node[state, below right=1.8cm and 1.5cm of a] (n) {Annulé};
+    \draw[arr] (a) -- node[left, font=\scriptsize] {approbation} (p);
+    \draw[arr] (a) -- node[right, font=\scriptsize] {refus} (r);
+    \draw[arr] (a) -- node[right, font=\scriptsize] {annulation} (n);
+    \draw[arr] (p.south) -- ++(0,-0.55) -| node[pos=0.28, below, font=\scriptsize] {annulation} (n.south);
+\end{tikzpicture}
+\caption{CVO de la demande de congé}
+\end{figure}
+
+Les états \og refusé \fg{} et \og annulé \fg{} sont terminaux. L'annulation conserve l'historique.
+
+\section{Compte RH}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=2.2cm]
+    \node[state] (d) {Déconnecté};
+    \node[state, right=of d] (c) {Connecté};
+    \draw[arr] (d) to[bend left=20] node[above, font=\scriptsize] {connexion réussie} (c);
+    \draw[arr] (c) to[bend left=20] node[below, font=\scriptsize] {déconnexion} (d);
+    \draw[arr] (d) edge[loop left] node[left, font=\scriptsize] {échec} (d);
+\end{tikzpicture}
+\caption{CVO du compte RH}
+\end{figure}
+
+\chapter{MOT -- Modèle Organisationnel des Traitements}
+
+Le MOT précise qui réalise chaque traitement, où et quand. Deux postes interviennent : le service RH et le système.
+
+\section{Diagramme organisationnel d'un congé}
+
+\begin{figure}[H]
+\centering
+\diagram{%
+\begin{tikzpicture}[node distance=0.55cm and 1.5cm]
+    \node[lane, minimum width=5.4cm] (l1) {Service RH};
+    \node[lane, minimum width=5.4cm, right=1.6cm of l1] (l2) {Système};
+
+    \node[op, below=0.45cm of l1] (r1) {Saisir la demande};
+    \node[op, below=of r1] (r2) {Consulter la demande};
+    \node[op, below=of r2] (r3) {Approuver, refuser ou annuler};
+
+    \node[op, below=0.45cm of l2] (s1) {Contrôler et calculer les jours};
+    \node[op, below=of s1] (s2) {Enregistrer en attente};
+    \node[op, below=of s2] (s3) {Mettre à jour statut et solde};
+    \node[evt, below=of s3] (s4) {Historique affiché};
+
+    \draw[arr] (r1) -- (s1);
+    \draw[arr] (s1) -- (s2);
+    \draw[arr] (s2) -- (r2);
+    \draw[arr] (r2) -- (r3);
+    \draw[arr] (r3) -- (s3);
+    \draw[arr] (s3) -- (s4);
+
+    \begin{scope}[on background layer]
+        \node[draw=navy, dashed, fit=(l1)(r3), inner sep=8pt] {};
+        \node[draw=blue, dashed, fit=(l2)(s4), inner sep=8pt] {};
+    \end{scope}
+\end{tikzpicture}%
+}
+\caption{MOT -- traitement organisationnel d'une demande de congé}
+\end{figure}
+
+\section{Répartition des autres traitements}
+
+\noindent\begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Traitement} & \textbf{Poste} & \textbf{Organisation} \\
+    \midrule
+    Connexion & RH puis système & Le RH saisit ses identifiants. Le système ouvre la session. \\
+    Employés & RH puis système & Le RH saisit ou confirme. Le système valide et enregistre. \\
+    Horaires & RH puis système & Le RH choisit la plage. Le système calcule la durée. \\
+    Évaluations & RH puis système & Le RH saisit les critères. Le système calcule la note. \\
+    Tableau de bord & Système & Calcul et affichage à l'ouverture. \\
+    \bottomrule
+\end{tabularx}
+
+\chapter{Synthèse}
+
+\begin{itemize}
+    \item Le MCD fixe les cinq entités et leurs associations.
+    \item Le MLD traduit ces associations en tables et en clés étrangères.
+    \item Le MCT décrit les processus et leurs conditions.
+    \item Le MCTA isole les calculs et les contrôles automatiques.
+    \item Le CVO suit les états de chaque objet.
+    \item Le MOT répartit les traitements entre le responsable RH et le système.
+\end{itemize}
+
+\end{document}
